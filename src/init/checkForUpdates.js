@@ -28,12 +28,10 @@ const checkForUpdates = (watchedState) => {
         }),
     )
 
-  Promise
-    .all(promises)
-    .finally(
-      () => setTimeout(() => checkForUpdates(watchedState), CHECK_INTERVAL))
+  return Promise.all(promises)
 }
 
 export {
   checkForUpdates,
+  CHECK_INTERVAL,
 }

@@ -5,6 +5,7 @@ import validateUrl from '../util/validator/url.js'
 import validateUnique from '../util/validator/unique.js'
 import { loadFeed } from '../api/loadFeed.js'
 import { parse } from '../util/parser.js'
+import { checkForUpdates, CHECK_INTERVAL } from '../init/checkForUpdates.js'
 
 const handleFormSubmit = watchedState => (e) => {
   e.preventDefault()
@@ -17,8 +18,11 @@ const handleFormSubmit = watchedState => (e) => {
     || validateUnique(url, feedUrls)
 
   watchedState.form.error = error
+  watchedState.form.isSubmitting = true
 
   if (error) {
+    watchedState.form.isSubmitting = false
+
     return
   }
 
@@ -28,12 +32,14 @@ const handleFormSubmit = watchedState => (e) => {
     .then((response) => {
       const { title, description, posts } = parse(response.data.contents)
       const feedId = uniqueId()
+
       const newFeed = {
         id: feedId,
         url,
         title,
         description,
       }
+
       const newPosts = posts.map(post => ({
         ...post,
         id: uniqueId(),
@@ -43,6 +49,19 @@ const handleFormSubmit = watchedState => (e) => {
       watchedState.feeds.unshift(newFeed)
       watchedState.posts.unshift(...newPosts)
       watchedState.loadingProcess.status = 'finished'
+
+      if (watchedState.timerId) {
+        clearTimeout(watchedState.timerId)
+      }
+
+      const startCheckingForUpdates = () => {
+        checkForUpdates(watchedState)
+          .finally(() => {
+            watchedState.timerId = setTimeout(startCheckingForUpdates, CHECK_INTERVAL)
+          })
+      }
+
+      watchedState.timerId = setTimeout(startCheckingForUpdates, CHECK_INTERVAL)
     })
     .catch((err) => {
       if (err.isParsingError) {
@@ -52,6 +71,9 @@ const handleFormSubmit = watchedState => (e) => {
         watchedState.loadingProcess.error = i18next.t('errors.networkError')
       }
       watchedState.loadingProcess.status = 'failed'
+    })
+    .finally(() => {
+      watchedState.form.isSubmitting = false
     })
 }
 

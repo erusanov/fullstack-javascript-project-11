@@ -4,6 +4,7 @@ const initState = (elements, render) => {
   const state = {
     form: {
       error: null,
+      isSubmitting: false,
     },
     loadingProcess: {
       status: 'idle',
@@ -15,6 +16,7 @@ const initState = (elements, render) => {
       readPostIds: new Set(),
       modalPostId: null,
     },
+    timerId: null,
   }
 
   return onChange(state, render(state, elements))

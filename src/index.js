@@ -1,3 +1,3 @@
-import { bootstrap } from './bootstrap/bootstrap.js'
+import { initApp } from './init/initApp.js'
 
-bootstrap()
+initApp()
